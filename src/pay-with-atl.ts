@@ -3,10 +3,18 @@
  * Requires funded Base USDC wallet in X402_BUYER_PRIVATE_KEY.
  */
 import "dotenv/config";
-import { x402Client, wrapFetchWithPayment, x402HTTPClient } from "@x402/fetch";
+import { x402Client, x402HTTPClient } from "@x402/fetch";
 import { ExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 import { createAtlClient, createJsonlLedger, withAtl } from "agent-trust-layer";
+import {
+  createSafeFetch,
+  wrapHardenedPaidFetch,
+} from "./hardened-paid-fetch.js";
+import {
+  amountUsdFrom402Response,
+  payToFrom402Response,
+} from "./x402-challenge.js";
 
 async function main() {
   const pk = process.env.X402_BUYER_PRIVATE_KEY?.trim();
@@ -18,25 +26,42 @@ async function main() {
   const seller = (
     process.env.SELLER_BASE ?? "https://signals.edge.report"
   ).replace(/\/$/, "");
-  const payTo =
-    process.env.X402_PAY_TO ?? "0xE2520f1497ee47645072a6214304807BC3340D58";
   const sku = "/v1/gas";
+  const url = `${seller}${sku}`;
 
   const x402 = new x402Client().register("eip155:*", new ExactEvmScheme(account));
-  const fetchPaid = wrapFetchWithPayment(fetch, x402);
+  const safeFetch = createSafeFetch();
+
+  const challengeProbe = await safeFetch(url);
+  const amountUsd = amountUsdFrom402Response(challengeProbe);
+  if (amountUsd === undefined) {
+    throw new Error(
+      `Expected HTTP 402 with PAYMENT-REQUIRED from ${url}, got HTTP ${challengeProbe.status}`
+    );
+  }
+  const payTo =
+    payToFrom402Response(challengeProbe) ??
+    process.env.X402_PAY_TO?.trim();
+  if (!payTo) {
+    throw new Error(
+      "No payTo in PAYMENT-REQUIRED and X402_PAY_TO is not set"
+    );
+  }
+
+  const fetchPaid = wrapHardenedPaidFetch(x402, safeFetch);
   const atl = createAtlClient({
     ledger: createJsonlLedger("./atl-ledger.jsonl"),
   });
 
   const { response, body, consult, settlementPromise } = await withAtl(
     fetchPaid,
-    `${seller}${sku}`,
+    url,
     {
       client: atl,
       agentId: account.address,
       seller,
       sku,
-      amountUsd: 0.001,
+      amountUsd,
       payTo,
     }
   );

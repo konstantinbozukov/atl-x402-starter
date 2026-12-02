@@ -76,8 +76,8 @@ const { body } = await withAtl(fetchPaid, url, {
   agentId: "${AGENT}",
   seller: "${SELLER}",
   sku: "/v1/gas",
-  amountUsd: 0.001,
-  payTo: "0x...", // seller payTo
+  amountUsd: /* from 402 PAYMENT-REQUIRED */,
+  payTo: /* from same challenge */,
 });
 `);
 

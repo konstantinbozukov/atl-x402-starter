@@ -1,9 +1,11 @@
+import { readResponseTextCapped } from "./safe-fetch.js";
+
 /** Parse seller JSON without throwing on HTML error pages. */
 export async function readResponseJson(res: Response): Promise<{
   parsed: unknown | null;
   diagnostic: string | null;
 }> {
-  const text = await res.text();
+  const text = await readResponseTextCapped(res);
   const trimmed = text.trimStart();
   const contentType = res.headers.get("content-type") ?? "";
 
