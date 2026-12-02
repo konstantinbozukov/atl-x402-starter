@@ -63,3 +63,5 @@ Or manually: capture transcript → `python scripts/make-demo-gif.py`.
 ## Optional: real pay
 
 `npm run pay` with `X402_BUYER_PRIVATE_KEY` — shows `withAtl` + on-chain settle + local ledger.
+
+Buyer hardening (this repo): paid fetches use `createSafeFetch` + `wrapHardenedPaidFetch` — no redirect follow, HTTPS-only (localhost http ok), payment proof only to the challenge host via **`PAYMENT-SIGNATURE`** (v2; `X-PAYMENT` is legacy v1). `amountUsd` / `payTo` for the ledger come from the `PAYMENT-REQUIRED` header, not hardcoded README numbers.

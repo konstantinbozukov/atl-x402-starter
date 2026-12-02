@@ -44,9 +44,16 @@ import { createAtlClient, createJsonlLedger, withAtl } from "agent-trust-layer";
 
 const client = createAtlClient({ ledger: createJsonlLedger("./atl-ledger.jsonl") });
 const { body } = await withAtl(fetchPaid, url, {
-  client, agentId, seller, sku: "/v1/gas", amountUsd: 0.001, payTo,
+  client,
+  agentId,
+  seller,
+  sku: "/v1/gas",
+  amountUsd: /* read from HTTP 402 PAYMENT-REQUIRED */,
+  payTo: /* same challenge */,
 });
 ```
+
+Paid fetches should use the hardened buyer path in this repo: `createHardenedPaidFetch` / `wrapHardenedPaidFetch` (`src/hardened-paid-fetch.ts`) on top of `createSafeFetch` (`redirect: "manual"`, HTTPS-only, 64 KiB body cap). x402 **v2** sends payment proof in the `PAYMENT-SIGNATURE` header (`X-PAYMENT` is legacy v1).
 
 - Consult is **local** (no extra remote RTT before pay)
 - Settlement is **async** by default
